@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a">
-<title>ADVM Tube</title>
+<title>TubeLite</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -85,7 +85,7 @@ button.mi:hover{background:var(--bd)}
 <body>
 
 <img id="banner" src="banner.png" alt="" decoding="async">
-<div class="top"><h1>▶ ADVM Tube Lite</h1><span style="color:var(--mu);font-size:.8rem">áudio e vídeo leves</span></div>
+<div class="top"><h1>▶ TubeLite</h1><span style="color:var(--mu);font-size:.8rem">áudio e vídeo leves</span></div>
 
 <div class="row">
   <input type="text" id="q" placeholder="Busque ou cole um link do YouTube…" autocomplete="off" enterkeyhint="search">
@@ -103,12 +103,10 @@ button.mi:hover{background:var(--bd)}
 <details id="cfg">
   <summary>⚙ Configurações</summary>
   <div class="f">
-    <label><input type="radio" name="s" value="piped"> Piped (sem chave, áudio e vídeo nativos)</label>
-    <label><input type="radio" name="s" value="api"> YouTube Data API (precisa de chave, usa player do YouTube)</label>
+    <label><input type="radio" name="s" value="api"> YouTube Data API (padrão: busca oficial e player do YouTube)</label>
+    <label><input type="radio" name="s" value="piped"> Piped (áudio e vídeo nativos, mais leve; usa a API só se a busca falhar)</label>
     <small>Instâncias Piped (uma URL de API por linha, em ordem de prioridade). Instâncias públicas caem com frequência; troque quando uma falhar.</small>
     <textarea id="inst" rows="3" spellcheck="false"></textarea>
-    <small>Chave da YouTube Data API v3 (só no modo API; fica salva apenas neste navegador)</small>
-    <input type="text" id="key" autocomplete="off" spellcheck="false">
     <button id="save">Salvar</button>
   </div>
 </details>
@@ -164,6 +162,11 @@ button.mi:hover{background:var(--bd)}
 
 <script>
 'use strict';
+
+// ===== COLE SUA CHAVE DA YOUTUBE DATA API v3 ENTRE AS ASPAS =====
+const YOUTUBE_API_KEY = "";
+// =============================================================================================================
+const apiKey = () => YOUTUBE_API_KEY.trim();
 const $ = id => document.getElementById(id);
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -175,7 +178,10 @@ const DEFAULT_INSTANCES = [
   'https://pipedapi.adminforge.de',
   'https://api.piped.private.coffee'
 ];
-let cfg = Object.assign({ source: 'piped', instances: DEFAULT_INSTANCES, key: '', mode: 'audio', aq: '50000', vol: 1, rep: 'off' }, store.get('cfg', {}));
+const saved = store.get('cfg', {});
+if (saved.v !== 2) { delete saved.source; saved.v = 2; }   // versão nova: YouTube Data API como padrão
+delete saved.key;                                         // a chave nunca fica no navegador
+let cfg = Object.assign({ v: 2, source: 'api', instances: DEFAULT_INSTANCES, mode: 'audio', aq: '50000', vol: 1, rep: 'off' }, saved);
 let list = [], token = 0, queue = store.get('queue', []), qi = store.get('qi', -1), pls = store.get('pls', []);
 const openPl = new Set();
 
@@ -211,22 +217,33 @@ async function pipedX(path, exclude = []) {
 const piped = path => pipedX(path).then(r => r.d);
 
 /* ---------- busca ---------- */
-async function search(q) {
-  if (cfg.source === 'api') {
-    if (!cfg.key) throw new Error('Informe a chave da API em ⚙ Configurações.');
-    const u = new URL('https://www.googleapis.com/youtube/v3/search');
-    u.search = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '12', q, key: cfg.key.trim() });
-    const d = await getJSON(u.toString());
-    if (d.error) throw new Error('API (' + d.error.code + '): ' + d.error.message);
-    return (d.items || []).filter(i => i.id && i.id.videoId).map(i => ({
-      id: i.id.videoId, title: decode(i.snippet.title), author: decode(i.snippet.channelTitle),
-      thumb: ((i.snippet.thumbnails || {}).medium || {}).url || '', dur: 0
-    }));
-  }
-  const d = await piped('/search?q=' + encodeURIComponent(q) + '&filter=videos');
-  return (d.items || []).filter(i => i.url && i.url.includes('v=')).map(i => ({
-    id: i.url.split('v=')[1].split('&')[0], title: i.title, author: i.uploaderName, thumb: i.thumbnail, dur: i.duration
+async function searchApi(q) {
+  const key = apiKey();
+  if (!key) throw new Error('Cole a chave da API na constante YOUTUBE_API_KEY, no código.');
+  const u = new URL('https://www.googleapis.com/youtube/v3/search');
+  u.search = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '12', q, key });
+  const d = await getJSON(u.toString());
+  if (d.error) throw new Error('API (' + d.error.code + '): ' + d.error.message);
+  return (d.items || []).filter(i => i.id && i.id.videoId).map(i => ({
+    id: i.id.videoId, title: decode(i.snippet.title), author: decode(i.snippet.channelTitle),
+    thumb: ((i.snippet.thumbnails || {}).medium || {}).url || '', dur: 0
   }));
+}
+
+// Modo Piped: se a busca falhar e houver chave, usa a API do YouTube só para buscar.
+async function search(q) {
+  if (cfg.source !== 'api') {
+    try {
+      const d = await piped('/search?q=' + encodeURIComponent(q) + '&filter=videos');
+      return (d.items || []).filter(i => i.url && i.url.includes('v=')).map(i => ({
+        id: i.url.split('v=')[1].split('&')[0], title: i.title, author: i.uploaderName, thumb: i.thumbnail, dur: i.duration
+      }));
+    } catch (e) {
+      if (!apiKey()) throw e;
+      console.warn('Busca no Piped falhou, usando a YouTube Data API:', e);
+    }
+  }
+  return searchApi(q);
 }
 
 async function doSearch() {
@@ -566,13 +583,12 @@ function renderPls() {
 function loadCfg() {
   document.querySelector('input[name=s][value=' + cfg.source + ']').checked = true;
   document.querySelector('input[name=m][value=' + cfg.mode + ']').checked = true;
-  $('inst').value = cfg.instances.join('\n'); $('key').value = cfg.key; $('aq').value = cfg.aq; $('vol').value = cfg.vol;
+  $('inst').value = cfg.instances.join('\n'); $('aq').value = cfg.aq; $('vol').value = cfg.vol;
 }
 function saveCfg() {
   cfg.source = document.querySelector('input[name=s]:checked').value;
   cfg.instances = $('inst').value.split('\n').map(s => s.trim()).filter(s => /^https:\/\//.test(s));
   if (!cfg.instances.length) cfg.instances = DEFAULT_INSTANCES;
-  cfg.key = $('key').value.trim();
   store.set('cfg', cfg); loadCfg(); status('Configurações salvas.');
 }
 

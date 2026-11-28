@@ -1,5 +1,5 @@
 // Cache apenas do "esqueleto" do app (mesma origem). Troque o número para forçar atualização.
-const CACHE = 'tubelite-v4';
+const CACHE = 'tubelite-v6';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
