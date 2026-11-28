@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>ADVM Tube</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0f172a;--sf:#1e293b;--bd:#334155;--pr:#38bdf8;--ok:#10b981;--tx:#f8fafc;--mu:#94a3b8;--er:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:16px/1.5 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);padding:14px;max-width:1000px;margin:0 auto}
+h1{font-size:1.4rem;color:var(--pr)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+button,select{font:inherit;border-radius:8px;border:0;cursor:pointer}
+button{padding:10px 18px;background:var(--pr);color:#0f172a;font-weight:700}
+button.ghost{background:var(--sf);color:var(--tx);border:1px solid var(--bd);padding:6px 12px;font-weight:400}
+button:active{opacity:.8}
+input[type=text],textarea,select{width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);outline:none}
+input[type=text]:focus,textarea:focus{border-color:var(--pr)}
+textarea{font:.85rem/1.4 ui-monospace,monospace;resize:vertical}
+.row{display:flex;gap:8px;margin-bottom:10px}
+.row input{flex:1}
+.opts{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:8px 14px;font-size:.9rem;margin-bottom:14px}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts select{width:auto;padding:4px 8px}
+details{background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:.9rem}
+summary{cursor:pointer;color:var(--mu)}
+details .f{margin-top:10px;display:grid;gap:8px}
+details small{color:var(--mu)}
+#player{display:none;background:var(--sf);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:16px}
+#holder audio,#holder video{display:block;width:100%;background:#000}
+#holder audio{height:44px;background:var(--sf)}
+.ifw{position:relative;padding-bottom:56.25%;height:0;background:#000}
+.ifw iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ifa{height:44px;overflow:hidden;position:relative}
+.ifa iframe{position:absolute;bottom:0;left:0;width:100%;height:260px;border:0}
+.pc{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid var(--bd);background:var(--bg)}
+#np{flex:1;font-size:.85rem;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tag{font-size:.75rem;color:var(--ok);padding:0 12px 6px;background:var(--bg)}
+#status{text-align:center;color:var(--mu);margin:16px 0}
+#status.e{color:var(--er)}#status.w{color:#f59e0b}
+h2{font-size:.9rem;color:var(--mu);margin:6px 0 10px;font-weight:600}
+#results{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.card{background:var(--sf);border:1px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;position:relative}
+.card:hover,.card.on{border-color:var(--pr)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+#banner{display:block;width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin-bottom:12px;border:1px solid var(--bd)}
+#alt{padding:0 12px 8px;background:var(--bg);font-size:.8rem;color:var(--mu)}#alt a{color:var(--pr)}
+#bar{display:flex;gap:10px;align-items:center;padding:10px 12px;background:var(--sf)}
+#bar[hidden]{display:none}
+#bar input[type=range]{accent-color:var(--pr);padding:0;height:20px;background:none;border:0}
+#seek{flex:1;min-width:0}#vol{width:80px}
+#tc{font-size:.8rem;color:var(--mu);font-variant-numeric:tabular-nums;white-space:nowrap}
+#pp{width:46px;padding:8px 0;font-size:1.1rem}
+.ifh{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.ifh iframe{width:220px;height:220px;border:0}
+#tabs{display:flex;gap:6px;margin-bottom:12px}
+#tabs button{flex:1}
+#tabs button.on{background:var(--pr);color:#0f172a;border-color:var(--pr);font-weight:700}
+button.mini{padding:3px 8px;font-size:.75rem;background:var(--bg);color:var(--tx);border:1px solid var(--bd);font-weight:400;border-radius:6px}
+.ac{display:flex;gap:4px;padding:0 8px 8px;flex-wrap:wrap}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tl{display:grid;gap:6px}
+.tr{display:flex;gap:8px;align-items:center;background:var(--sf);border:1px solid transparent;border-radius:8px;padding:6px;cursor:pointer}
+.tr:hover,.tr.on{border-color:var(--pr)}
+.tr img{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;background:#000;flex-shrink:0}
+.ti{flex:1;min-width:0}
+.tt{font-size:.85rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ta{font-size:.72rem;color:var(--mu)}
+.empty{color:var(--mu);text-align:center;padding:20px;font-size:.9rem}
+#pllist summary{color:var(--tx);font-weight:600}
+#menu{position:fixed;z-index:10;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:4px;min-width:180px;max-width:260px;max-height:50vh;overflow:auto;box-shadow:0 8px 24px #0008}
+#menu[hidden]{display:none}
+button.mi{display:block;width:100%;text-align:left;background:none;color:var(--tx);font-weight:400;padding:8px 10px;border-radius:6px;font-size:.85rem}
+button.mi:hover{background:var(--bd)}
+.card .d{position:absolute;right:6px;top:calc(56.25% * 0.0 + 6px);background:#000b;font-size:.7rem;padding:0 6px;border-radius:4px}
+.ci{padding:8px 10px}
+.ct{font-size:.88rem;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ca{font-size:.75rem;color:var(--mu);margin-top:2px}
+.eb a{color:var(--pr)}
+</style>
+</head>
+<body>
+
+<img id="banner" src="banner.png" alt="" decoding="async">
+<div class="top"><h1>▶ ADVM Tube Lite</h1><span style="color:var(--mu);font-size:.8rem">áudio e vídeo leves</span></div>
+
+<div class="row">
+  <input type="text" id="q" placeholder="Busque ou cole um link do YouTube…" autocomplete="off" enterkeyhint="search">
+  <button id="go">Buscar</button>
+</div>
+
+<div class="opts">
+  <label><input type="radio" name="m" value="audio" checked> 🎵 Áudio</label>
+  <label><input type="radio" name="m" value="video"> 📺 Vídeo (menor qualidade)</label>
+  <label>Qualidade do áudio
+    <select id="aq"><option value="50000">Econômica</option><option value="128000">Normal</option></select>
+  </label>
+</div>
+
+<details id="cfg">
+  <summary>⚙ Configurações</summary>
+  <div class="f">
+    <label><input type="radio" name="s" value="piped"> Piped (sem chave, áudio e vídeo nativos)</label>
+    <label><input type="radio" name="s" value="api"> YouTube Data API (precisa de chave, usa player do YouTube)</label>
+    <small>Instâncias Piped (uma URL de API por linha, em ordem de prioridade). Instâncias públicas caem com frequência; troque quando uma falhar.</small>
+    <textarea id="inst" rows="3" spellcheck="false"></textarea>
+    <small>Chave da YouTube Data API v3 (só no modo API; fica salva apenas neste navegador)</small>
+    <input type="text" id="key" autocomplete="off" spellcheck="false">
+    <button id="save">Salvar</button>
+  </div>
+</details>
+
+<div id="player">
+  <div id="holder"></div>
+  <div id="bar" hidden>
+    <button class="ghost" id="pp" title="Tocar / pausar (espaço)">▶</button>
+    <span id="tc">0:00 / 0:00</span>
+    <input type="range" id="seek" min="0" max="0" step="1" value="0" aria-label="Posição">
+    <span aria-hidden="true">🔊</span>
+    <input type="range" id="vol" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+  </div>
+  <div id="tag"></div>
+  <div id="alt" hidden></div>
+  <div class="pc">
+    <span id="np"></span>
+    <button class="ghost" id="prev" title="Anterior">⏮</button>
+    <button class="ghost" id="next" title="Próximo">⏭</button>
+    <button class="ghost" id="stop" style="color:var(--er)">✕</button>
+  </div>
+</div>
+
+<nav id="tabs">
+  <button class="ghost on" data-t="res">Resultados</button>
+  <button class="ghost" data-t="que">Fila (<span id="qn">0</span>)</button>
+  <button class="ghost" data-t="pls">Playlists</button>
+</nav>
+<div id="status"></div>
+
+<section id="p-res">
+  <h2 id="h2" hidden></h2>
+  <div class="tb" id="rbar" hidden><button class="ghost" id="addall">＋ Todos na fila</button></div>
+  <div id="results"></div>
+</section>
+
+<section id="p-que" hidden>
+  <div class="tb">
+    <button class="ghost" id="qshuf">🔀 Embaralhar</button>
+    <button class="ghost" id="qrep">🔁 Repetir</button>
+    <button class="ghost" id="qsave">💾 Salvar como playlist</button>
+    <button class="ghost" id="qclr">Limpar</button>
+  </div>
+  <div id="qlist" class="tl"></div>
+</section>
+
+<section id="p-pls" hidden>
+  <div class="row"><input type="text" id="plname" placeholder="Nome da nova playlist" autocomplete="off"><button id="pladd">Criar</button></div>
+  <div id="pllist"></div>
+</section>
+
+<div id="menu" hidden></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+const DEFAULT_INSTANCES = [
+  'https://pipedapi.kavin.rocks',
+  'https://pipedapi.adminforge.de',
+  'https://api.piped.private.coffee'
+];
+let cfg = Object.assign({ source: 'piped', instances: DEFAULT_INSTANCES, key: '', mode: 'audio', aq: '50000', vol: 1, rep: 'off' }, store.get('cfg', {}));
+let list = [], token = 0, queue = store.get('queue', []), qi = store.get('qi', -1), pls = store.get('pls', []);
+const openPl = new Set();
+
+/* ---------- utilidades ---------- */
+const mode = () => document.querySelector('input[name=m]:checked').value;
+const decode = s => new DOMParser().parseFromString(s || '', 'text/html').body.textContent || '';
+const mmss = s => s > 0 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : '';
+function status(t, c) { $('status').textContent = t; $('status').className = c || ''; }
+
+async function getJSON(url, ms = 9000) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ac.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+// Consulta até 3 instâncias em paralelo e usa a primeira que responder (menos espera).
+async function pipedX(path, exclude = []) {
+  const pool = cfg.instances.filter(b => !exclude.includes(b));
+  if (!pool.length) throw new Error('sem instâncias disponíveis');
+  try {
+    const r = await Promise.any(pool.slice(0, 3).map(async base => {
+      const d = await getJSON(base.replace(/\/+$/, '') + path);
+      if (!d || d.error) throw new Error((d && (d.message || d.error)) || 'resposta inválida');
+      return { base, d };
+    }));
+    if (cfg.instances[0] !== r.base) { cfg.instances = [r.base, ...cfg.instances.filter(x => x !== r.base)]; store.set('cfg', cfg); }
+    return r;
+  } catch (e) { throw (e.errors && e.errors[0]) || e; }
+}
+const piped = path => pipedX(path).then(r => r.d);
+
+/* ---------- busca ---------- */
+async function search(q) {
+  if (cfg.source === 'api') {
+    if (!cfg.key) throw new Error('Informe a chave da API em ⚙ Configurações.');
+    const u = new URL('https://www.googleapis.com/youtube/v3/search');
+    u.search = new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '12', q, key: cfg.key.trim() });
+    const d = await getJSON(u.toString());
+    if (d.error) throw new Error('API (' + d.error.code + '): ' + d.error.message);
+    return (d.items || []).filter(i => i.id && i.id.videoId).map(i => ({
+      id: i.id.videoId, title: decode(i.snippet.title), author: decode(i.snippet.channelTitle),
+      thumb: ((i.snippet.thumbnails || {}).medium || {}).url || '', dur: 0
+    }));
+  }
+  const d = await piped('/search?q=' + encodeURIComponent(q) + '&filter=videos');
+  return (d.items || []).filter(i => i.url && i.url.includes('v=')).map(i => ({
+    id: i.url.split('v=')[1].split('&')[0], title: i.title, author: i.uploaderName, thumb: i.thumbnail, dur: i.duration
+  }));
+}
+
+async function doSearch() {
+  const q = $('q').value.trim();
+  if (!q) return;
+  const m = q.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([0-9A-Za-z_-]{11})/);
+  if (m) { playNow({ id: m[1], title: 'Carregando…', author: '', thumb: '' }); return; }
+  $('results').textContent = ''; $('h2').hidden = true; $('rbar').hidden = true; tab('res');
+  status('Buscando…');
+  try {
+    const items = await search(q);
+    if (!items.length) return status('Nada encontrado.');
+    status(''); show(items);
+  } catch (e) {
+    console.error(e);
+    $('status').className = 'e';
+    $('status').innerHTML = '';
+    const s = document.createElement('div'); s.className = 'eb';
+    s.append('Falha na busca: ' + e.message + ' ');
+    const a = document.createElement('a');
+    a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+    a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Pesquisar no YouTube e colar o link aqui';
+    s.append(a); $('status').append(s);
+  }
+}
+
+function show(items, title) {
+  list = items;
+  const r = $('results'); r.textContent = '';
+  $('h2').hidden = !title; $('h2').textContent = title || '';
+  $('rbar').hidden = !items.length;
+  items.forEach((it, i) => {
+    const c = document.createElement('div'); c.className = 'card'; c.dataset.i = i;
+    const img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = it.thumb || '';
+    const ci = document.createElement('div'); ci.className = 'ci';
+    const t = document.createElement('div'); t.className = 'ct'; t.textContent = it.title;
+    const a = document.createElement('div'); a.className = 'ca'; a.textContent = it.author + (it.dur ? ' · ' + mmss(it.dur) : '');
+    ci.append(t, a);
+    const ac = document.createElement('div'); ac.className = 'ac';
+    ac.append(mk('Próx.', () => enqueue(it, true)), mk('+ Fila', () => enqueue(it)), mk('+ Lista', e => pickPl(it, e), 'mini pl-btn'));
+    c.append(img, ci, ac);
+    c.addEventListener('click', () => playNow(it));
+    r.append(c);
+  });
+  markRes();
+}
+
+/* ---------- reprodução ---------- */
+function markRes() { const id = queue[qi] && queue[qi].id; document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', !!list[+c.dataset.i] && list[+c.dataset.i].id === id)); }
+
+function pickAudio(streams, target) {
+  const a = (streams || []).filter(s => s.url && /^audio\//.test(s.mimeType || 'audio/'));
+  const mp4 = a.filter(s => /mp4|m4a/.test(s.mimeType || ''));
+  const pool = mp4.length ? mp4 : a;
+  return pool.sort((x, y) => Math.abs(x.bitrate - target) - Math.abs(y.bitrate - target))[0];
+}
+function pickVideo(streams) {
+  const h = x => x.height || parseInt(x.quality) || 9999;
+  const mp4 = x => /mp4/.test(x.mimeType || '') ? 0 : 1; // H.264 é decodificado por hardware: bem mais leve
+  return (streams || []).filter(x => x.url && !x.videoOnly).sort((a, b) => mp4(a) - mp4(b) || h(a) - h(b))[0];
+}
+
+async function play(i) {
+  if (i < 0 || i >= queue.length) return;
+  qi = i; saveQ(); renderQ(); markRes();
+  const my = ++token, it = queue[i], m = mode();
+  $('player').style.display = 'block';
+  $('np').textContent = it.title; $('tag').textContent = 'Carregando…'; $('alt').hidden = true; clearCtl();
+  $('holder').textContent = '';
+  scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (cfg.source === 'piped') {
+    const tried = [];
+    for (let n = 0; n < 2; n++) {            // até 2 instâncias diferentes antes de usar o player do YouTube
+      try {
+        const r = await pipedX('/streams/' + encodeURIComponent(it.id), tried);
+        if (my !== token) return;
+        tried.push(r.base);
+        const s = r.d;
+        if (s.title && (!it.title || it.title === 'Carregando…')) { it.title = s.title; it.author = s.uploader || ''; it.thumb = s.thumbnailUrl || ''; $('np').textContent = it.title; saveQ(); renderQ(); }
+        const pick = m === 'audio' ? pickAudio(s.audioStreams, +$('aq').value) : pickVideo(s.videoStreams);
+        if (!pick) continue;
+        if (await native(pick, m, it, my)) return;
+        if (my !== token) return;
+      } catch (e) { console.warn('Piped:', e); if (my !== token) return; }
+    }
+  }
+  if (my === token) embed(it, m);
+}
+
+/* ---------- player próprio (áudio) ---------- */
+let ctl = null, drag = false, off = null;
+const clock = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+function ui(playing, cur, dur) {
+  $('pp').textContent = playing ? '⏸' : '▶';
+  if (dur > 0 && isFinite(dur)) $('seek').max = dur;
+  if (!drag) $('seek').value = cur || 0;
+  $('tc').textContent = clock(cur) + ' / ' + clock(dur);
+}
+function useCtl(c, bar) { ctl = c; $('bar').hidden = !bar; }
+function clearCtl() { if (off) { off(); off = null; } ctl = null; $('bar').hidden = true; ui(false, 0, 0); }
+
+// Controle sobre <audio>/<video> nativo
+function mediaCtl(el) {
+  const sync = () => ui(!el.paused, el.currentTime, el.duration);
+  ['timeupdate', 'play', 'pause', 'durationchange'].forEach(ev => el.addEventListener(ev, sync));
+  sync();
+  return {
+    play: () => el.play(), pause: () => el.pause(),
+    toggle: () => el.paused ? el.play() : el.pause(),
+    seek: t => { el.currentTime = t; }, vol: v => { el.volume = v; }
+  };
+}
+
+// Controle sobre o iframe do YouTube via postMessage (sem carregar scripts extras)
+function ytCtl(f, alive) {
+  const ORIGIN = 'https://www.youtube-nocookie.com', st = { p: false, c: 0, d: 0, s: -1 };
+  const post = (func, args = []) => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), ORIGIN); } catch {} };
+  const hello = () => {
+    try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), ORIGIN); } catch {}
+    post('addEventListener', ['onStateChange']);
+  };
+  let live = false;
+  const setState = n => { if (n === 0 && st.s !== 0) next(1, true); st.s = n; st.p = n === 1; };
+  const iv = setInterval(hello, 1000);
+  const on = e => {
+    if (e.source !== f.contentWindow) return;
+    let d; try { d = JSON.parse(e.data); } catch { return; }
+    if (!d || !d.event) return;
+    if (!live) { live = true; clearInterval(iv); alive(); }
+    const i = d.info;
+    if (d.event === 'onStateChange') setState(i);
+    else if (i && typeof i === 'object') {
+      if (typeof i.playerState === 'number') setState(i.playerState);
+      if (typeof i.currentTime === 'number') st.c = i.currentTime;
+      if (i.duration > 0) st.d = i.duration;
+    }
+    ui(st.p, st.c, st.d);
+  };
+  addEventListener('message', on);
+  f.addEventListener('load', hello);
+  off = () => { removeEventListener('message', on); clearInterval(iv); };
+  const play = () => post('playVideo'), pause = () => post('pauseVideo');
+  return {
+    play, pause, toggle: () => st.p ? pause() : play(),
+    seek: t => post('seekTo', [t, true]), vol: v => post('setVolume', [Math.round(v * 100)]),
+    isLive: () => live
+  };
+}
+
+// Resolve true quando o stream começa a carregar; false se der erro ou demorar demais.
+function native(pick, m, it, my) {
+  return new Promise(res => {
+    if (my !== token) return res(false);
+    const el = document.createElement(m === 'audio' ? 'audio' : 'video');
+    el.controls = m !== 'audio'; el.autoplay = true; el.preload = 'auto'; el.volume = cfg.vol;
+    if (m === 'video') el.playsInline = true;
+    let done = false;
+    const fin = ok => {
+      if (done) return; done = true; clearTimeout(t);
+      if (!ok || my !== token) { el.removeAttribute('src'); el.load(); el.remove(); return res(!!ok); }
+      $('tag').textContent = m === 'audio'
+        ? '🎵 Áudio nativo' + (pick.bitrate ? ' · ' + Math.round(pick.bitrate / 1000) + ' kbps' : '') + ' · nenhum vídeo é baixado'
+        : '📺 Vídeo nativo' + (pick.quality ? ' · ' + pick.quality : '');
+      useCtl(mediaCtl(el), m === 'audio'); session(it); remember(it); res(true);
+    };
+    const t = setTimeout(() => fin(false), 12000);
+    el.addEventListener('loadeddata', () => fin(true), { once: true });
+    el.addEventListener('error', () => fin(false), { once: true });
+    el.addEventListener('ended', () => next(1, true));
+    el.src = pick.url;
+    $('holder').textContent = ''; $('holder').append(el);
+  });
+}
+
+function embed(it, m) {
+  const my = token, f = document.createElement('iframe');
+  const org = /^https?:/.test(location.origin) ? '&origin=' + encodeURIComponent(location.origin) : '';
+  f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(it.id) + '?autoplay=1&rel=0&playsinline=1&enablejsapi=1' + org;
+  f.allow = 'autoplay; encrypted-media; fullscreen'; f.allowFullscreen = true; f.title = 'Player';
+  const w = document.createElement('div'); w.className = m === 'audio' ? 'ifh' : 'ifw';
+  w.append(f); $('holder').textContent = ''; $('holder').append(w);
+
+  if (m === 'audio') {
+    $('tag').textContent = '▶ Áudio pelo player do YouTube (o vídeo fica oculto, mas ainda consome banda)';
+    let c;
+    c = ytCtl(f, () => c.vol(cfg.vol));
+    useCtl(c, true);
+    setTimeout(() => { // plano B: se os controles não responderem, mostra o player normal
+      if (my === token && !c.isLive()) {
+        w.className = 'ifw'; $('bar').hidden = true;
+        $('tag').textContent = '▶ Player do YouTube (controles próprios indisponíveis, use o player)';
+      }
+    }, 7000);
+  } else {
+    $('tag').textContent = '▶ Player do YouTube (qualidade automática)';
+  }
+  const al = $('alt'); al.textContent = 'Não tocou? O dono do vídeo pode ter bloqueado a incorporação. ';
+  const a = document.createElement('a');
+  a.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(it.id);
+  a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Abrir no YouTube ↗';
+  al.append(a); al.hidden = false;
+  session(it); remember(it);
+}
+
+function session(it) {
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: it.title, artist: it.author || '', artwork: it.thumb ? [{ src: it.thumb }] : []
+  });
+  const h = (act, fn) => { try { navigator.mediaSession.setActionHandler(act, fn); } catch {} };
+  h('nexttrack', () => next(1)); h('previoustrack', () => next(-1));
+  h('play', () => ctl && ctl.play()); h('pause', () => ctl && ctl.pause());
+}
+
+function next(d, auto) {
+  if (!queue.length) return;
+  if (auto && cfg.rep === 'one' && qi >= 0) return play(qi);
+  let i = qi + d;
+  if (i >= queue.length) { if (cfg.rep === 'off') return; i = 0; }
+  if (i < 0) i = 0;
+  play(i);
+}
+
+function stop() { token++; $('alt').hidden = true; clearCtl(); $('holder').textContent = ''; $('player').style.display = 'none'; }
+
+/* ---------- recentes ---------- */
+function remember(it) {
+  if (!it.id || it.title === 'Carregando…') return;
+  const r = store.get('recent', []).filter(x => x.id !== it.id);
+  r.unshift({ id: it.id, title: it.title, author: it.author, thumb: it.thumb, dur: it.dur });
+  store.set('recent', r.slice(0, 16));
+}
+
+/* ---------- fila e playlists ---------- */
+const clone = it => ({ id: it.id, title: it.title, author: it.author || '', thumb: it.thumb || '', dur: it.dur || 0 });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const saveQ = () => { store.set('queue', queue); store.set('qi', qi); };
+const savePls = () => store.set('pls', pls);
+let ft;
+function flash(t) { status(t); clearTimeout(ft); ft = setTimeout(() => { if ($('status').textContent === t) status(''); }, 2500); }
+function mk(t, fn, cls = 'mini') {
+  const b = document.createElement('button'); b.className = cls; b.textContent = t;
+  b.addEventListener('click', e => { e.stopPropagation(); fn(e); });
+  return b;
+}
+function tab(n) {
+  ['res', 'que', 'pls'].forEach(k => { $('p-' + k).hidden = k !== n; });
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === n));
+}
+
+function playNow(it) { queue.splice(qi + 1, 0, clone(it)); play(qi + 1); }
+function setQueue(items, start) { queue = items.slice(0, 200).map(clone); play(start || 0); }
+function enqueue(it, nxt) {
+  if (queue.length >= 200) return flash('Fila cheia (limite de 200).');
+  queue.splice(nxt ? qi + 1 : queue.length, 0, clone(it));
+  saveQ(); renderQ(); flash(nxt ? 'Será a próxima faixa.' : 'Adicionada à fila.');
+}
+function enqueueAll(items) {
+  const add = items.slice(0, Math.max(0, 200 - queue.length)).map(clone);
+  queue.push(...add); saveQ(); renderQ(); flash(add.length + ' faixa(s) adicionada(s) à fila.');
+}
+function moveQ(i, j) {
+  if (j < 0 || j >= queue.length) return;
+  [queue[i], queue[j]] = [queue[j], queue[i]];
+  if (qi === i) qi = j; else if (qi === j) qi = i;
+  saveQ(); renderQ();
+}
+function rmQ(i) { queue.splice(i, 1); if (i <= qi) qi--; saveQ(); renderQ(); }
+
+function row(it, acts, on) {
+  const r = document.createElement('div'); r.className = 'tr';
+  const img = document.createElement('img'); img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = it.thumb || '';
+  const t = document.createElement('div'); t.className = 'ti';
+  const a = document.createElement('div'); a.className = 'tt'; a.textContent = it.title;
+  const b = document.createElement('div'); b.className = 'ta'; b.textContent = (it.author || '') + (it.dur ? ' · ' + mmss(it.dur) : '');
+  t.append(a, b); r.append(img, t, ...acts.map(([x, f]) => mk(x, f)));
+  if (on) r.addEventListener('click', on);
+  return r;
+}
+
+function renderQ() {
+  $('qn').textContent = queue.length;
+  $('qrep').textContent = '🔁 Repetir: ' + ({ off: 'desligado', all: 'fila', one: 'faixa' }[cfg.rep] || 'desligado');
+  const box = $('qlist'); box.textContent = '';
+  box.className = queue.length ? 'tl' : 'tl empty';
+  if (!queue.length) { box.textContent = 'A fila está vazia. Use “+ Fila” ou “Próx.” nos resultados.'; return; }
+  queue.forEach((it, i) => {
+    const r = row(it, [['↑', () => moveQ(i, i - 1)], ['↓', () => moveQ(i, i + 1)], ['✕', () => rmQ(i)]], () => play(i));
+    if (i === qi) r.classList.add('on');
+    box.append(r);
+  });
+}
+
+function newPl(name, items = []) {
+  name = (name || '').trim(); if (!name) return null;
+  const p = { id: uid(), name, items: items.map(clone) };
+  pls.push(p); savePls(); renderPls(); return p;
+}
+function addToPl(pid, it) {
+  const p = pls.find(x => x.id === pid); if (!p) return;
+  if (p.items.some(x => x.id === it.id)) return flash('Já está em “' + p.name + '”.');
+  p.items.push(clone(it)); savePls(); renderPls(); flash('Adicionada a “' + p.name + '”.');
+}
+function pickPl(it, ev) {
+  const m = $('menu'); m.textContent = '';
+  pls.forEach(p => m.append(mk(p.name + ' (' + p.items.length + ')', () => { m.hidden = true; addToPl(p.id, it); }, 'mi')));
+  m.append(mk('＋ Nova playlist…', () => { m.hidden = true; if (newPl(prompt('Nome da playlist:'), [it])) flash('Playlist criada.'); }, 'mi'));
+  m.hidden = false;
+  m.style.left = Math.max(8, Math.min(ev.clientX, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.max(8, Math.min(ev.clientY, innerHeight - m.offsetHeight - 8)) + 'px';
+}
+
+function renderPls() {
+  const box = $('pllist'); box.textContent = ''; box.className = pls.length ? '' : 'empty';
+  if (!pls.length) { box.textContent = 'Nenhuma playlist ainda. Crie uma acima ou salve a fila atual.'; return; }
+  pls.forEach(p => {
+    const d = document.createElement('details'); d.open = openPl.has(p.id);
+    d.addEventListener('toggle', () => { if (d.open) openPl.add(p.id); else openPl.delete(p.id); });
+    const sm = document.createElement('summary'); sm.textContent = p.name + ' · ' + p.items.length + ' faixa(s)';
+    const bar = document.createElement('div'); bar.className = 'tb'; bar.style.marginTop = '10px';
+    bar.append(
+      mk('▶ Tocar', () => { if (p.items.length) setQueue(p.items, 0); }),
+      mk('＋ Fila', () => enqueueAll(p.items)),
+      mk('✎ Renomear', () => { const n = (prompt('Novo nome:', p.name) || '').trim(); if (n) { p.name = n; savePls(); renderPls(); } }),
+      mk('🗑 Excluir', () => { if (confirm('Excluir “' + p.name + '”?')) { pls = pls.filter(x => x !== p); savePls(); renderPls(); } })
+    );
+    const tl = document.createElement('div'); tl.className = 'tl';
+    p.items.forEach((it, i) => tl.append(row(it, [
+      ['＋', () => enqueue(it)], ['✕', () => { p.items.splice(i, 1); savePls(); renderPls(); }]
+    ], () => playNow(it))));
+    d.append(sm, bar, tl); box.append(d);
+  });
+}
+
+/* ---------- configurações ---------- */
+function loadCfg() {
+  document.querySelector('input[name=s][value=' + cfg.source + ']').checked = true;
+  document.querySelector('input[name=m][value=' + cfg.mode + ']').checked = true;
+  $('inst').value = cfg.instances.join('\n'); $('key').value = cfg.key; $('aq').value = cfg.aq; $('vol').value = cfg.vol;
+}
+function saveCfg() {
+  cfg.source = document.querySelector('input[name=s]:checked').value;
+  cfg.instances = $('inst').value.split('\n').map(s => s.trim()).filter(s => /^https:\/\//.test(s));
+  if (!cfg.instances.length) cfg.instances = DEFAULT_INSTANCES;
+  cfg.key = $('key').value.trim();
+  store.set('cfg', cfg); loadCfg(); status('Configurações salvas.');
+}
+
+/* ---------- eventos ---------- */
+$('go').addEventListener('click', doSearch);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+$('save').addEventListener('click', saveCfg);
+$('stop').addEventListener('click', stop);
+$('pp').addEventListener('click', () => ctl && ctl.toggle());
+$('seek').addEventListener('pointerdown', () => { drag = true; });
+$('seek').addEventListener('pointercancel', () => { drag = false; });
+$('seek').addEventListener('input', () => { $('tc').textContent = clock($('seek').value) + ' / ' + clock($('seek').max); });
+$('seek').addEventListener('change', () => { drag = false; if (ctl) ctl.seek(+$('seek').value); });
+$('vol').addEventListener('input', () => { cfg.vol = +$('vol').value; store.set('cfg', cfg); if (ctl) ctl.vol(cfg.vol); });
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && ctl && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) { e.preventDefault(); ctl.toggle(); }
+});
+$('next').addEventListener('click', () => next(1));
+$('prev').addEventListener('click', () => next(-1));
+document.querySelectorAll('input[name=m]').forEach(r => r.addEventListener('change', () => {
+  cfg.mode = mode(); store.set('cfg', cfg); if (qi >= 0 && $('player').style.display === 'block') play(qi);
+}));
+$('aq').addEventListener('change', () => { cfg.aq = $('aq').value; store.set('cfg', cfg); });
+
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); });
+$('addall').addEventListener('click', () => enqueueAll(list));
+$('qshuf').addEventListener('click', () => {
+  const head = queue.slice(0, qi + 1), tail = queue.slice(qi + 1);
+  for (let i = tail.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tail[i], tail[j]] = [tail[j], tail[i]]; }
+  queue = head.concat(tail); saveQ(); renderQ();
+});
+$('qrep').addEventListener('click', () => { cfg.rep = { off: 'all', all: 'one', one: 'off' }[cfg.rep] || 'off'; store.set('cfg', cfg); renderQ(); });
+$('qsave').addEventListener('click', () => {
+  if (!queue.length) return flash('A fila está vazia.');
+  if (newPl(prompt('Nome da playlist:'), queue)) flash('Fila salva como playlist.');
+});
+$('qclr').addEventListener('click', () => { queue = []; qi = -1; saveQ(); renderQ(); markRes(); });
+const addPl = () => { if (newPl($('plname').value)) $('plname').value = ''; };
+$('pladd').addEventListener('click', addPl);
+$('plname').addEventListener('keydown', e => { if (e.key === 'Enter') addPl(); });
+document.addEventListener('click', e => { if (!e.target.closest('#menu') && !e.target.closest('.pl-btn')) $('menu').hidden = true; }, true);
+$('banner').addEventListener('error', e => e.target.remove());
+loadCfg();
+qi = Math.min(qi, queue.length - 1);
+renderQ(); renderPls();
+const rec = store.get('recent', []);
+if (rec.length) show(rec, 'Tocados recentemente');
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
